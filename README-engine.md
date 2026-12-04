@@ -8,6 +8,15 @@ Este repositorio es el **motor**: recompilador, runtime y `snes-port`. No incrus
 
 Licencia: [MIT](LICENSE) (solo el código de este repositorio; no da derechos sobre ningún juego). Para contribuir, mira [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Juegos portados con el motor
+
+Cada juego vive en su propio repositorio (perfil, C propio y paquete jugable en sus *releases*); el motor es este.
+
+| Juego | Repositorio | Estado |
+|---|---|---|
+| *The Legend of Zelda: A Link to the Past* (USA) | [alttp-recomp](https://github.com/ArgoxDevs/alttp-recomp) | jugable, con mejoras y traducción al español |
+| *Donkey Kong Country 2: Diddy's Kong Quest* (USA, Rev 1) | [dkc2-recomp](https://github.com/ArgoxDevs/dkc2-recomp) | solo la base; falta el mapeo HiROM del motor y el perfil |
+
 ## Cómo funciona
 
 ```
@@ -16,7 +25,7 @@ ROM ──► carga y cabecera ──► descubrimiento de código ──► gra
                                tablas de saltos,            diagnósticos)                   una etiqueta por bloque)
                                anchos M/X)                                                          │
                                                                                                     ▼
-                                         runtime (C): bus LoROM · DMA/HDMA · PPU · SPC700+DSP · entrada · SRAM ──► ejecutable
+                                         runtime (C): bus LoROM/HiROM · DMA/HDMA · PPU · SPC700+DSP · entrada · SRAM ──► ejecutable
 ```
 
 - **Descubrimiento:** sigue el código desde los vectores y las entradas del perfil del juego (`games/<id>.toml`), resuelve saltos indirectos con tablas comprobadas a mano contra la ROM y sigue los anchos de los registros M/X por contexto de función.
@@ -27,7 +36,7 @@ ROM ──► carga y cabecera ──► descubrimiento de código ──► gra
 
 | Área | Estado |
 |---|---|
-| Carga de ROM (LoROM, cabecera de copiador, CRC32, vectores) | hecho |
+| Carga de ROM (LoROM y HiROM, cabecera de copiador, CRC32, vectores) | hecho |
 | Decodificador 65816 y desensamblador, con seguimiento de M/X | hecho |
 | Descubrimiento de código y tablas de saltos | hecho (ALttP: 0 saltos sin resolver) |
 | Grafo de funciones y bloques | hecho |
@@ -38,8 +47,9 @@ ROM ──► carga y cabecera ──► descubrimiento de código ──► gra
 | Frontal interactivo (SDL2) | hecho: ventana, pantalla completa, teclado y mandos, audio, `.srm` |
 | Constructor de port desde la ROM del usuario (`snes-port`) | hecho: caché por CRC32; MSVC/gcc/clang, o el TinyCC del paquete, o TinyCC descargado con consentimiento; ventana de lanzamiento (doble clic) con la última ROM recordada |
 | Opciones de port (menú F1, `config.ini`, filtros) | hecho |
-| Estados guardados y rebobinado (`[resume]` del perfil) | hecho: F5/F7, 9 ranuras `.sst`, Retroceso; cambio `savestates` con pruebas por cerrar (ver `openspec/changes/savestates/tasks.md`) |
+| Estados guardados y rebobinado (`[resume]` del perfil) | hecho: F5/F7, 9 ranuras `.sst` con miniatura y fecha, selector de ranuras (F6), Retroceso y, en Android, placas SAVE/LOAD/SLOT/REWIND; cambio `savestates` con pruebas por cerrar (ver `openspec/changes/savestates/tasks.md`) |
 | Perfiles de juego (entradas, tablas, ganchos y C propio) | hecho: viven en el repositorio de cada juego |
+| Runtime como biblioteca y generador en memoria (base del port a Android) | hecho: el runtime se compila sin nada del juego y el C del juego se le une al arrancar; el generador es una biblioteca con interfaz C. Prueba de factibilidad en Android en curso (cambio `android-feasibility-spike`, `spikes/android`) |
 | Pantalla ancha (`wide`, hasta 96 px por lado) | hecho en el motor, con API para el C del juego; el relleno específico de ALttP (franjas negras donde no hay mapa) está en curso en el cambio `alttp-wide-fill` y la precarga real del exterior queda como trabajo futuro |
 
 Validación: más de 200 pruebas (algunas compilan y ejecutan el C generado; las que necesitan compilador, SDL2 o la ROM se omiten solas si faltan) y suites de *fuzz* de 30 000 fotogramas por mazmorras, overworld y Mundo Oscuro sin paradas ni *stubs* ejecutados.
@@ -50,7 +60,7 @@ Limitaciones conocidas: la interpolación del DSP usa un núcleo en forma de cam
 
 - Rust estable (`cargo`).
 - Un compilador de C: `gcc`, `clang` o Visual Studio Build Tools (en Windows, desde "x64 Native Tools" o tras `vcvars64.bat`).
-- Para el frontal interactivo: el paquete de desarrollo de SDL2 para Visual C++ (`SDL2-devel-x.y.z-VC.zip`), descomprimido en `out/sdl2` o apuntado por `SDL2_DIR`.
+- Para el frontal interactivo: el paquete de desarrollo de SDL2 para Visual C++ (`SDL2-devel-x.y.z-VC.zip`), descomprimido en `out/sdl2` o apuntado por `SDL2_DIR`. En Linux, los tests lo toman de `pkg-config sdl2` (`libsdl2-dev`); sin él, los tests del frontal interactivo se omiten y lo dicen.
 - Tu ROM en `roms/` (ignorada por git), por ejemplo `roms/alttp_usa.sfc`.
 - El **perfil del juego**, que sale del repositorio de ese juego (para ALttP, `alttp-recomp`): su carpeta `games/` va junto a `snes-port.exe` o en el directorio desde el que lo ejecutas, o se pasa con `--game <perfil.toml>`. Sin perfil, `snes-port` dice dónde busca y no construye nada.
 
@@ -115,13 +125,15 @@ Sin argumento de ROM (o con doble clic en el exe) se abre el diálogo de Windows
 | Tab (mantener) / F2 (activar y desactivar) | avance rápido, a la velocidad de **Game → Fast forward** (2x, 3x, 4x, 8x o máx.; por defecto 2x; clave `ffspeed`); sin sonido mientras dura |
 | F10 | captura PNG |
 | F5 / F7 | guardar / cargar el estado de la ranura actual |
+| F6 | selector de ranuras: las nueve con una miniatura y la fecha de cada una; flechas e Intro eligen, Esc cierra (en pantalla táctil, la placa **SLOT**: se elige tocando una ranura, con la cruceta y A, y se cierra con B o tocando fuera) |
 | F3 / F4 | ranura anterior / siguiente (1 a 9) |
-| Retroceso (mantener) | rebobinar unos 10 s, sin sonido |
+| Retroceso (mantener) | rebobinar unos 10 s, sin sonido (en pantalla táctil: **SAVE**, **LOAD**, **SLOT** (abre el selector de ranuras) y, mantenido, **REWIND**, solo en juegos con `[resume]`) |
 
-- Cualquier mando SDL funciona, también conectado en caliente: el primero es el jugador 1 y el segundo el jugador 2. `--print-keys` lista el teclado del jugador 1.
+- Cualquier mando SDL funciona, también conectado en caliente: el primero es el jugador 1 y el segundo el jugador 2 (un perfil de un solo jugador lo declara con `[input] players = 1`: el menú no ofrece jugador 2 y el segundo teclado y mando no leen nada). `--print-keys` lista el teclado del jugador 1. Con el menú (F1) o el selector de ranuras (F6) abiertos, el ratón funciona como el toque del móvil: clic en una pestaña, en una fila o en sus flechas (en las barras de volumen, en el punto de la barra), y fuera del panel cierra.
+- Para probar jugando: `--record RUTA.txt` guarda lo que pulsa el jugador 1 como ruta (`A-B BOTONES`, una línea por pulsación, el formato de `scripts/route.py` de `alttp-recomp`) y `--log-wram FICHERO:DIR[:LONGITUD],...` anota fotograma y valores cada vez que cambia alguna de esas direcciones de la WRAM. Si se carga un estado o se rebobina, la grabación lo anota: desde ahí la ruta ya no se repite desde el arranque. El ejecutable sin vídeo tiene `--sample FICHERO:CADA:DIR[:LONGITUD],...` (el mismo formato, cada N fotogramas) para comparar con un emulador de referencia.
 - Las opciones viven en `config.ini` junto a la ROM: se crea con los valores por defecto la primera vez, conserva comentarios y claves que no conoce, y se relee al arrancar. La línea de comandos manda sobre el fichero solo en esa ejecución (`--scale N`, `--fullscreen`, `--opt CLAVE=VALOR`, repetible). Un `<rom>.keys` antiguo se importa una vez, si aún no hay `config.ini`.
 - Un perfil de juego puede declarar opciones propias de tipo lista (`[[option]]` con `key`, `label`, `names` y `default`, p. ej. el idioma). Salen como filas al principio de la pestaña **Game** (tras la velocidad del avance rápido), se guardan en `config.ini` como `game.<key> = <nombre>` (por nombre, para que reordenar la lista no cambie las partidas de nadie) y el C del juego las lee con `game_opt("<key>", def)`, que devuelve el índice del nombre elegido. `--game-opt CLAVE=NOMBRE` (o el número del índice) manda solo en esa ejecución. El C del juego también puede sustituir datos que lee la ROM con `rom_overlay(dir, bytes, n)` (una fuente, una tabla de anchuras): solo cambia la copia en memoria, nunca el fichero ni su CRC, y vale para datos, no para código. Para ficheros propios hay dos carpetas: `rom_dir()` (la de la ROM, p. ej. donde dejar un volcado) y `game_dir()` (la carpeta que el perfil trae junto a su `.toml`, con sus ficheros de datos; `snes-port` la pasa con `--game-dir`, y sin ella es la de la ROM). Ambas terminan en separador, y los ficheros de datos de esa carpeta (los que no son `.c`/`.h`) se pueden editar sin reconstruir el juego.
-- Esc o F1 abren un menú con aspecto de menú de juego (tipografía y marco propios) que pausa la emulación, aplica los cambios al instante y los guarda al cerrarlo. Cuatro pestañas: **Image** (pantalla completa, VSync, aspecto, escalado, filtro, recorte, scanlines, rejilla, contador de fps), **Audio** (volumen y dispositivo de salida), **Controls** (el jugador arriba y, por cada botón de la consola, sus teclas y sus botones de mando en dos columnas, con nombres legibles: «Flecha ↑», «Intro», «Mayús der.»; Intro sobre una fila espera la tecla o el botón que se quiere asignar y muestra «...» en las dos columnas; si ya está en uso avisa y ofrece reemplazar con Intro o cancelar con Esc; en `config.ini` siguen los nombres de SDL) y **Game** (las opciones propias del juego si su perfil declara alguna, y después continuar, guardar la partida ahora, restaurar todo a los valores por defecto, salir; salir pide confirmación con Intro y se cancela con Esc). Cada pestaña de opciones tiene su «Restore defaults». Teclado: flechas para moverse y cambiar el valor, Intro elige, Q/W (o RePág/AvPág) cambian de pestaña, Esc o F1 cierran el menú (Esc ya no cierra el juego; la X de la ventana sí). Mando: cruceta, A elige, B cierra, L/R cambian de pestaña. **Idioma del menú**: sale en español (con tildes y ñ) cuando el juego tiene una opción `language` con el valor `es` (en ALttP, la pestaña Game o `game.language = es`); si no, en inglés. Solo cambia lo que se dibuja: `config.ini`, sus comentarios y la consola siguen en inglés (`filter = sharp`, etc.).
+- Esc o F1 abren un menú con aspecto de menú de juego (tipografía y marco propios; es una capa de la ventana a escala entera, que el filtro y el shader no tocan, y la fila elegida muestra una línea que dice qué hace) que pausa la emulación, aplica los cambios al instante y los guarda al cerrarlo. Cuatro pestañas: **Image** (pantalla completa, VSync, aspecto, escalado, filtro, recorte, scanlines, rejilla, contador de fps y, al final, el shader y sus ajustes), **Audio** (volumen y dispositivo de salida), **Controls** (en español, «Entrada»: un selector **Teclado / Mando**, con el mando apagado mientras no haya uno conectado y su nombre debajo; la lista de botones de la consola con la asignación del dispositivo elegido y, a la derecha, un mando de SNES dibujado con el botón de la fila iluminado y una caja con el detalle; un clic en el mando dibujado elige ese botón; Intro sobre una fila espera una tecla (con Teclado) o un botón (con Mando) y muestra «...»; con `[input] players = 2` la primera fila recorre también el jugador; si ya está en uso avisa y ofrece reemplazar con Intro o cancelar con Esc; en `config.ini` siguen los nombres de SDL) y **Game** (las opciones propias del juego si su perfil declara alguna, y después continuar, guardar la partida ahora, restaurar todo a los valores por defecto, salir; salir pide confirmación con Intro y se cancela con Esc). Cada pestaña de opciones tiene su «Restore defaults». Teclado: flechas para moverse y cambiar el valor, Intro elige, Q/W (o RePág/AvPág) cambian de pestaña, Esc o F1 cierran el menú (Esc ya no cierra el juego; la X de la ventana sí). Mando: L3 + R3 (pulsar las dos palancas a la vez) abre el menú; cruceta, A elige, B cierra, L/R cambian de pestaña. **Idioma del menú**: sale en español (con tildes y ñ) cuando el juego tiene una opción `language` con el valor `es` (en ALttP, la pestaña Game o `game.language = es`); si no, en inglés. Solo cambia lo que se dibuja: `config.ini`, sus comentarios y la consola siguen en inglés (`filter = sharp`, etc.).
 
 | Clave | Valores (por defecto el primero) | Efecto |
 |---|---|---|
@@ -137,12 +149,17 @@ Sin argumento de ROM (o con doble clic en el exe) se abre el diálogo de Windows
 | `scanlines` | `0` (0 a 100) | oscurece una de cada dos líneas de pantalla en ese porcentaje |
 | `grid` | `false`, `true` | rejilla entre los píxeles de la consola |
 | `fps` | `false`, `true` | muestra los fotogramas por segundo en la esquina de la imagen |
+| `shader` | `off`, `crt` | `crt` presentará la imagen con un shader de OpenGL (haz de scanline, máscara de fósforo, curvatura y resplandor); cambio `crt-shader` en curso: ya dibuja con OpenGL 3.3 (si no lo hay, avisa y sigue con el renderizador). Con `crt` el menú oculta `filter` y `grid` |
+| `crt_mask` | `30` (0 a 100) | fuerza de la máscara de fósforo del shader `crt` |
+| `crt_curve` | `15` (0 a 100) | curvatura del tubo del shader `crt` |
+| `crt_bloom` | `20` (0 a 100) | resplandor alrededor de los píxeles brillantes del shader `crt` |
 | `volume` | `100` (0 a 100) | volumen maestro |
+| `music_volume`, `sfx_volume` | `100` (0 a 100) | volumen de la música y de los efectos por separado (el perfil declara `[audio] sfx_voice_mask`: qué voces del DSP son efectos; sin esa clave todo cuenta como música). Con 100 y 100 el sonido no cambia. En el ejecutable sin vídeo: `--music-volume N`, `--sfx-volume N` |
 | `audio_device` | vacío = el del sistema | nombre del dispositivo de salida |
 | `p1.key.A`, `p2.pad.B`… | nombres de tecla o de botón de SDL separados por comas | asignación por jugador (`key` teclado, `pad` mando) y botón (`B Y SELECT START UP DOWN LEFT RIGHT A X L R`) |
 
 - Para ver el resultado de las opciones de imagen sin ventana: `snes_play <rom> --no-window --frames 700 --opt filter=sharp --present-shot out\p.png --present-size 640x560`. Con efectos desactivados y el tamaño de la propia imagen, la salida es idéntica al búfer byte a byte (lo dice por consola).
-- **Estados guardados y rebobinado.** Solo en juegos cuyo perfil declara `[resume]` (un bloque del bucle principal, con la pila del 65816 en su base; ver `openspec/specs/savestates`). El estado de la ranura N va en `<rom>.sN.sst`, junto a la ROM, y lleva la memoria del juego: **no se publica** (`.gitignore`, `scan` y `release.ps1` lo rechazan). La petición espera al siguiente paso por ese punto y, si en 1,5 s no hay uno seguro (en la intro de ALttP, que cambia de pila entre NMI e IRQ, no lo hay), avisa con el motivo. El rebobinado guarda un estado cada 4 fotogramas (unos 10 s) y, tras el último, solo las diferencias con los anteriores. Para pruebas sin ventana: `--state-script save@N,load@N,slot+@N,rewind@A-B` y `--hash-wram`; con el frontal sin vídeo, `--state-save FILE@N` y `--state-load FILE@N`.
+- **Estados guardados y rebobinado.** Solo en juegos cuyo perfil declara `[resume]` (un bloque del bucle principal, con la pila del 65816 en su base; ver `openspec/specs/savestates`). El estado de la ranura N va en `<rom>.sN.sst`, junto a la ROM, y lleva la memoria del juego; al guardar se escribe también `<rom>.sN.thumb` (48 por 42, la hora del guardado y la imagen: la usa el selector de ranuras). Ni uno ni otro se publican (`.gitignore`, `scan` y `release.ps1` rechazan `*.sst` y `*.thumb`). La petición espera al siguiente paso por ese punto y, si en 1,5 s no hay uno seguro (en la intro de ALttP, que cambia de pila entre NMI e IRQ, no lo hay), avisa con el motivo. El rebobinado guarda un estado cada 4 fotogramas (unos 10 s) y, tras el último, solo las diferencias con los anteriores. Para pruebas sin ventana: `--state-script save@N,load@N,slot+@N,rewind@A-B` y `--hash-wram`; con el frontal sin vídeo, `--state-save FILE@N` y `--state-load FILE@N`; `--slot-shot FILE.png` dibuja el selector de ranuras sobre el último fotograma.
 - La SRAM se guarda en `saves\<rom>.srm` (cada segundo si cambió y al salir) y se recarga al arrancar. `saves\` está junto a `snes-port.exe` (o, si ahí no se puede escribir, en `%APPDATA%\snes-port\saves`) y `snes-port` la pasa al juego con `--saves-dir`; sin esa opción las partidas quedan junto a la ROM. Una partida o un estado que ya estuviera junto a la ROM se importa solo la primera vez.
 - `--stats` muestra ritmo, cola de audio y parones.
 
@@ -155,23 +172,25 @@ cl /MP /TC /std:c11 /DSNES_RT_TICK /DSNES_RT_CHECKS out\rom\*.c /Fe:out\headless
 out\headless.exe roms\alttp_usa.sfc --frames 1200 --screenshot out\shot.png --wav out\audio.wav
 ```
 
-Opciones útiles: `--press BOTONES@A-B` (mando), `--poke ADDR=BYTES@N` (escribir en WRAM), `--dump DIR` (VRAM, CGRAM, OAM, WRAM), `--wide N` (captura ensanchada en N columnas por lado, múltiplo de 8 hasta 96), y con `/DSNES_RT_TRACE` las trazas `--trace-frames`, `--trace-reads` y `--watch`. `snes_play --no-window` ofrece lo mismo con el frontal de SDL2.
+Opciones útiles: `--sample FICHERO:CADA:DIR[:LONGITUD],...` (volcar la WRAM cada N fotogramas, el mismo formato que `--log-wram` del frontal), `--press BOTONES@A-B` (mando), `--poke ADDR=BYTES@N` (escribir en WRAM), `--dump DIR` (VRAM, CGRAM, OAM, WRAM), `--frame-times F.txt` (microsegundos de cada fotograma, para comparar construcciones y equipos), `--wide N` (captura ensanchada en N columnas por lado, múltiplo de 8 hasta 96), y con `/DSNES_RT_TRACE` las trazas `--trace-frames`, `--trace-reads` y `--watch`. `snes_play --no-window` ofrece lo mismo con el frontal de SDL2.
 
 ## Estructura
 
 | Ruta | Contenido |
 |---|---|
-| `src/rom.rs`, `src/games.rs` | carga de ROM, mapeo LoROM, búsqueda e identificación de perfiles por CRC32 |
+| `src/rom.rs`, `src/games.rs` | carga de ROM, mapeo LoROM y HiROM, búsqueda e identificación de perfiles por CRC32 |
 | `src/opcodes.rs`, `src/disasm.rs` | tabla de opcodes y decodificador |
 | `src/discover.rs`, `src/graph.rs` | descubrimiento de código, bloques y funciones |
 | `src/codegen.rs` | generador de C |
+| `src/lib.rs`, `src/generate.rs` | el generador como biblioteca: el C de un juego en memoria desde los bytes de la ROM y el perfil, y su interfaz C (`generate::ffi`) para Android |
 | `src/config.rs` | formato de los perfiles de juego (`games/<id>.toml`): entradas, tablas de saltos y ganchos |
 | `src/port.rs`, `src/toolchain.rs`, `src/download.rs` | `snes-port`: caché, compilación y descarga opcional de TinyCC |
 | `src/ui.rs`, `src/launcher.rs`, `src/launcher_win.rs`, `build.rs`, `assets/` | `snes-port`: cómo habla con quien lo usa (consola o ventana), textos es/en y ventana de Win32; subsistema de ventanas y manifiesto |
 | `runtime/snes_rt.h` | interfaz entre el C generado y el runtime |
 | `runtime/snes_core.inc`, `snes_ppu.inc`, `snes_spc.inc` | núcleo de hardware, PPU y sonido |
 | `runtime/headless.c`, `runtime/play.c`, `runtime/play_cfg.h` | frontales sin vídeo e interactivo, y la lógica de opciones sin SDL (INI, imagen, efectos, volumen, teclas) |
-| `src/headless.rs`, `src/spctest.rs`, `src/cctest.rs` | pruebas del runtime y utilidades de compilación |
+| `src/headless.rs`, `src/rtlib.rs`, `src/spctest.rs`, `src/cctest.rs`, `tests/` | pruebas del runtime (también como biblioteca), del generador y utilidades de compilación |
+| `spikes/` | prueba de factibilidad del port a Android: medición en el PC (`bench_pc.sh`, `tcc_host.c`) y app de medición (`spikes/android`); no se publica |
 | `openspec/` | especificaciones y cambios (spec-driven) |
 
 ## Desarrollo

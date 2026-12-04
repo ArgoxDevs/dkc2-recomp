@@ -1,0 +1,3960 @@
+# Donkey Kong Country 2: Diddy's Kong Quest (USA, Rev 1), CRC32 4E2D90F4
+# Véase src/config.rs en snes-recomp para el formato del perfil.
+
+[game]
+id = "dkc2_usa"
+name = "Donkey Kong Country 2: Diddy's Kong Quest (USA)"
+crc32 = "4E2D90F4"
+
+[input]
+players = 2
+
+# Bucle principal de partida en 80:8819 (alcanzado cada fotograma desde 80:8608 -> JMP ($0024) tras fijar S = $01FF
+# y descartar la trama NMI): la pila del 65816 está en su base ($01FF) y no hay interrupción activa; aquí se guardan y cargan los estados.
+[resume]
+addr = "80:8819"
+
+[[entry]]
+addr = "00:83F7"
+name = "reset"
+
+[[entry]]
+addr = "00:F3BD"
+name = "nmi"
+
+[[entry]]
+addr = "00:F3F9"
+name = "irq"
+
+# Rutinas que no retornan a su llamador (reinicio de pila o espera de NMI en WAI)
+[[no_return]]
+addr = "00:8EAE"
+
+[[no_return]]
+addr = "80:8C80"
+
+[[no_return]]
+addr = "80:8C82"
+
+[[no_return]]
+addr = "80:8C9E"
+
+[[no_return]]
+addr = "80:8EAE"
+
+[[no_return]]
+addr = "80:B0EE"
+
+[[no_return]]
+addr = "B5:CFF0"
+
+[[no_return]]
+addr = "B5:CFF6"
+
+[[no_return]]
+addr = "B5:E0A1"
+
+# Ayudantes de tablas de estados en línea de entidades (JSR seguido de punteros de 16 bits)
+[[inline_helper]]
+addr = "B3:A369"
+size = 2
+exit = "B3:A388"
+
+[[inline_helper]]
+addr = "BE:B82A"
+size = 2
+exit = "BE:B846"
+
+# --- Banco 00 (arranque y rutinas compartidas con el espejo 80) ---
+
+# Reset encadena con PEA/RTS la limpieza de registros ($84F8 -> $8591) y de VRAM ($8591 -> $85B9)
+[[table]]
+kind = "indirect"
+site = "00:858A"
+at = "00:84F6"
+count = 1
+size = 2
+bias = 1
+
+[[table]]
+kind = "indirect"
+site = "00:85B4"
+at = "00:84F3"
+count = 1
+size = 2
+bias = 1
+
+[[table]]
+kind = "indirect"
+site = "00:8EE7"
+targets = ["00:85EB"]
+
+# --- Banco 80 (planificador NMI, bucle principal y modos globales) ---
+
+# Bucle principal en 80:8608 -> JMP ($0024), actualizado desde reset o mediante 80:8C9E
+[[table]]
+kind = "indirect"
+site = "80:8613"
+targets = ["80:86F6", "80:87C5", "80:87D9", "80:87E1", "80:8819", "80:B3D7", "80:FA7C", "80:FAC0"]
+
+# Subrutina del modo actual: JSR ($B6C1,X) con X = $94 * 2 (34 entradas)
+[[table]]
+kind = "indirect"
+site = "80:881D"
+at = "80:B6C1"
+count = 34
+size = 2
+
+# Despacho del modo actual: JMP ($D411,X) con X = $96 * 2 (32 entradas)
+[[table]]
+kind = "indirect"
+site = "80:8834"
+at = "80:D411"
+count = 32
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "80:8EE7"
+targets = ["80:85EB"]
+
+# NMI nativo (80:F3C1 -> JMP ($0020)): salta a 80:F3E6 si el fotograma sigue en curso, o a la continuación fijada en $20
+[[table]]
+kind = "indirect"
+site = "80:F3E3"
+targets = [
+    "80:8608", "80:8CC9", "80:8CD9", "80:8CE9", "80:8CED", "80:8CF1", "80:8CF5", "80:8D02",
+    "80:8D0E", "80:8D1F", "80:8D30", "80:8D3D", "80:8D4E", "80:8D5F", "80:8D70", "80:8D7D",
+    "80:93B8", "80:99C3", "80:A2CF", "80:A86C", "80:B461", "80:B681", "80:F3E6",
+]
+
+# Retornos al bucle de despacho de entidades JML [$05A9] en el banco 80
+[[table]]
+kind = "indirect"
+site = "80:FA3D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "80:FA79"
+targets = ["B3:8052", "B3:80D5"]
+
+# --- Banco B3 (motor y estados de entidades) ---
+
+# Despacho principal de entidades: registros de 4 bytes [ptr, flags] en B3:8348 (200 entradas)
+[[table]]
+kind = "indirect"
+site = "B3:804F"
+at = "B3:8348"
+count = 200
+size = 2
+stride = 4
+
+[[table]]
+kind = "indirect"
+site = "B3:80D2"
+at = "B3:8348"
+count = 200
+size = 2
+stride = 4
+
+# Cola diferida PHK ; PEA $8341 ; JML [$0032], alimentada por JSL $B3D46C
+[[table]]
+kind = "indirect"
+site = "B3:833F"
+call = true
+targets = ["B3:89D9", "B3:D5AD", "B3:D72B", "BE:EE09"]
+
+[[table]]
+kind = "indirect"
+site = "B3:895F"
+at = "B3:8962"
+count = 4
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:8A43"
+at = "B3:8A46"
+count = 10
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:8B13"
+at = "B3:8B16"
+count = 10
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:8C11"
+at = "B3:8C14"
+count = 11
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:8DB0"
+at = "B3:8DB3"
+count = 10
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:8EB3"
+at = "B3:8EB6"
+count = 4
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:8FC6"
+at = "B3:8FC9"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:92F4"
+at = "B3:92F7"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:9380"
+at = "B3:9383"
+count = 9
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:94D4"
+at = "B3:94D7"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:958A"
+at = "B3:958D"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:961B"
+at = "B3:961E"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:978E"
+at = "B3:9791"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:985D"
+at = "B3:9860"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:9ACD"
+at = "B3:9AD0"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:9BBE"
+at = "B3:9BC1"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:9CA4"
+at = "B3:9CA7"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:A0D7"
+at = "B3:A0E1"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:A1CA"
+at = "B3:A1D4"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:A242"
+at = "B3:A245"
+count = 4
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:A526"
+at = "B3:A529"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:AAA0"
+at = "B3:AAA3"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:B427"
+at = "B3:B455"
+count = 4
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:B5D9"
+at = "B3:B5DC"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:B9A8"
+at = "B3:B9AB"
+count = 4
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:BAAD"
+at = "B3:BAB0"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:BAC3"
+at = "B3:BAC6"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:BC1A"
+at = "B3:BC1D"
+count = 4
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:BE5A"
+at = "B3:BE5D"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:BF63"
+at = "B3:BF66"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:C0AB"
+at = "B3:C0AE"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:CB63"
+at = "B3:CB6C"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:CBB6"
+at = "B3:CBB9"
+count = 10
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:D251"
+at = "B3:D2CE"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:D70A"
+at = "B3:D70D"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:D76A"
+at = "B3:D76D"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:D920"
+at = "B3:D923"
+count = 11
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:D940"
+at = "B3:D943"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:D9D3"
+at = "B3:D9D6"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:DADC"
+at = "B3:DADF"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:DC28"
+at = "B3:DC2B"
+count = 12
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:DF4E"
+at = "B3:DF51"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:E4E0"
+at = "B3:E4E3"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:E68A"
+at = "B3:E68D"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B3:E76E"
+at = "B3:E771"
+count = 15
+size = 2
+
+# Llamadas indirectas PHK ; PEA ; JML [$09F9] en el banco B3
+[[table]]
+kind = "indirect"
+site = "B3:9820"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:99A5"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9A7A"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D2E8"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EEDA"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EF5A"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+# Retornos al bucle de despacho de entidades JML [$05A9] en el banco B3
+[[table]]
+kind = "indirect"
+site = "B3:8004"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:81A7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:81AE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:81C0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:81C7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:81EF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:81FE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8205"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:820C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8229"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8265"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8276"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:827D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:88CE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8922"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8946"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:894C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8956"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8983"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:89A1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8A35"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8A6C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8A8B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8ABF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8B05"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8B2A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8B44"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8B6F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8BB1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8C51"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8C74"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8CA8"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8DDE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8DEC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8E0F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8E16"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8E30"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8E61"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8E73"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8E7E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8EEE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8EF1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8F01"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8F13"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:8FE5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:902C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9039"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:904C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9058"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9086"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:908D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:909B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:90B1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9193"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:91B7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:91CB"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:91F2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:91FD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9219"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9220"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9286"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:92DB"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:92E2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:92FF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:936C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9373"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9393"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:93D6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:93EA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:93FE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9431"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:944A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9488"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:949D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:94C7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:94E3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9516"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9566"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:957B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9595"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:95BF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:95F5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:960B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9612"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:963A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:964B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:96AF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:96B9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:96CB"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9759"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9807"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9812"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9842"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9885"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9897"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9ABD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9AD8"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9B9B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9BA2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9C2B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9C30"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9C36"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9C76"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9C97"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9CAF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9DAD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9DD7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9E0D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9E21"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9E83"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:9E8A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A03B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A0DE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A0ED"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A15B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A160"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A184"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A1B7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A1BE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A1D1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A1DC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A24B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A331"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A423"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A66B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A690"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A6AA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A6C1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A6D9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:A98A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:AAD3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:AB4C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:AB5E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:ABA6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:ABDF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:AC2A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:AC7F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:ACA6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:ACF9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:AD0B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:AD46"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:AD6E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:ADAC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:ADD6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:B04A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:B05F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:B31E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:B325"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:B417"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:B452"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:B90A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BBC3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BBF1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BBFE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BC65"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BC68"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BCCD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BCFE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BD36"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BD52"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BD80"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BD92"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:BDA4"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C08E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C0A6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C13F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C147"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C14E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C33F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C38E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C395"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C3A9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C3C0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C3F9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C400"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C43E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C463"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C484"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C491"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C4A1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C4B7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C4CB"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C77B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C791"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C849"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C85F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C956"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:C965"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:CA77"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:CD20"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:CD8A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:CD93"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:CDBD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:CDDC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:CDEC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:CDFA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D03B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D074"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D086"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D095"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D0BF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D0EE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D292"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D376"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D3AC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D3EE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D447"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D5AA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D728"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D7CE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D7EB"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D7F5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D904"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D91A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D9CA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:D9EB"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DA69"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DAF4"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DB12"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DC74"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DC9D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DCB1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DCB4"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DCB7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DCBA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DCBD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DCED"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DCFD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DD1E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DD35"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DD45"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DD51"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DD67"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:DD6A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E089"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E558"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E56D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E589"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E6A9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E6B0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E6C1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E8D0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E914"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E936"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E953"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E966"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E971"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E976"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E9A0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E9B8"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E9C2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:E9E1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EA81"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EAB3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EAE5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EAF2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EB0F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EB2B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EB31"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EB5F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EB81"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EBA7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EBCB"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EBF6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EC14"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EC31"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EC39"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EC52"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EC67"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EC6F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B3:EC7F"
+targets = ["B3:8052", "B3:80D5"]
+
+# --- Banco B4 (pantallas de título, selección de partida y mapas del mundo) ---
+
+# Truco de prueba de música en pantalla de selección (JSR ($0000,X) desde B4:CF21 -> B4:CF37)
+[[table]]
+kind = "indirect"
+site = "B4:85FB"
+targets = ["B4:B4B3"]
+
+[[table]]
+kind = "indirect"
+site = "B4:8F76"
+targets = ["B4:9043", "B4:9122", "B4:9188", "B4:91C5", "B4:C139", "B4:C14E"]
+
+# Estructuras de mundo de 28 bytes en B4:CD65 (+$0E = B4:CD73, 5 mundos/modos)
+[[table]]
+kind = "indirect"
+site = "B4:9974"
+at = "B4:CD73"
+count = 5
+size = 2
+stride = 28
+
+[[table]]
+kind = "indirect"
+site = "B4:998A"
+targets = ["B4:9E48"]
+
+[[table]]
+kind = "indirect"
+site = "B4:9C7E"
+at = "B4:9DE0"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B4:9C8F"
+at = "B4:9DE0"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B4:9CAC"
+at = "B4:9DE0"
+count = 5
+size = 2
+
+# Máquina de estados del mapa del mundo en $079C: LDX #$079C ; JSR ($0000,X)
+[[table]]
+kind = "indirect"
+site = "B4:9EEA"
+targets = [
+    "B4:A00D", "B4:A02D", "B4:A088", "B4:A135", "B4:A288", "B4:A2A4", "B4:A313", "B4:A333",
+    "B4:A371", "B4:A3EE", "B4:A483", "B4:A4D9", "B4:A5E7", "B4:A673", "B4:A87F", "B4:AA79",
+]
+
+# Subtablas de nodos del mapa en B4:CCED (45 entradas) y manejadores directos
+[[table]]
+kind = "indirect"
+site = "B4:9F5A"
+at = "B4:CCED"
+count = 45
+size = 2
+targets = ["B4:A2BC", "B4:A391", "B4:A98C"]
+
+# Manejador en $067D invocado desde NMI 80:8CD9 -> JSL $B4BE60
+[[table]]
+kind = "indirect"
+site = "B4:BE60"
+targets = ["B4:8DFA", "B4:8E6C", "B4:9126", "B4:BEEF"]
+
+# --- Banco B5 (física del terreno, colisiones y transiciones de mapa) ---
+
+# Despacho de colisión de terreno en $17B2 desde B5:BC00 (21 entradas) y manejadores directos
+[[table]]
+kind = "indirect"
+site = "B5:C3F1"
+at = "B5:BC00"
+count = 21
+size = 2
+targets = ["B5:C3F4", "B5:C60B"]
+
+# Pendientes de terreno: JMP ($00AA) cargado desde B5:CA58 (80 entradas)
+[[table]]
+kind = "indirect"
+site = "B5:CA55"
+at = "B5:CA58"
+count = 80
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B5:CE19"
+at = "B5:CE1C"
+count = 15
+size = 2
+
+# Desplazamientos desenrollados: PEA ; JMP ($0034) desde B5:E38F (stride 8, 6 entradas)
+[[table]]
+kind = "indirect"
+site = "B5:E2B8"
+at = "B5:E38F"
+count = 6
+size = 2
+stride = 8
+call = true
+
+[[table]]
+kind = "indirect"
+site = "B5:E2CC"
+at = "B5:E38F"
+count = 6
+size = 2
+stride = 8
+call = true
+
+[[table]]
+kind = "indirect"
+site = "B5:E549"
+at = "B5:E5AE"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B5:E554"
+at = "B5:E5B4"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B5:E91E"
+at = "B5:E9F4"
+count = 2
+size = 2
+
+# Desplazamientos desenrollados: PEA ; JMP ($0036) desde B5:F3B1 (stride 6, 9 entradas)
+[[table]]
+kind = "indirect"
+site = "B5:F1BB"
+at = "B5:F3B1"
+count = 9
+size = 2
+stride = 6
+call = true
+
+# --- Banco B6 (jefes e intérprete de secuencias de Kaptain K. Rool) ---
+
+[[table]]
+kind = "indirect"
+site = "B6:8028"
+at = "B6:802B"
+count = 20
+size = 2
+
+# Actualización de jefe JSR ($0044,X) desde B6:B6A1 (74 opcodes de secuencia, stride 4)
+[[table]]
+kind = "indirect"
+site = "B6:8152"
+at = "B6:B6A1"
+count = 74
+size = 2
+stride = 4
+
+[[table]]
+kind = "indirect"
+site = "B6:84BC"
+at = "B6:B6A1"
+count = 74
+size = 2
+stride = 4
+
+[[table]]
+kind = "indirect"
+site = "B6:8F13"
+at = "B6:B6A1"
+count = 74
+size = 2
+stride = 4
+
+[[table]]
+kind = "indirect"
+site = "B6:8F46"
+at = "B6:B6A1"
+count = 74
+size = 2
+stride = 4
+
+[[table]]
+kind = "indirect"
+site = "B6:A48F"
+at = "B6:A497"
+count = 9
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B6:A730"
+at = "B6:A733"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B6:B692"
+at = "B6:B6A1"
+count = 74
+size = 2
+stride = 4
+
+[[table]]
+kind = "indirect"
+site = "B6:B69A"
+at = "B6:B69F"
+count = 74
+size = 2
+stride = 4
+
+# Secuencia de 58 pasos del combate final (BA:C3AC -> $0737 -> JSR ($0650,X))
+[[table]]
+kind = "indirect"
+site = "B6:B8B0"
+targets = ["B6:95ED", "B6:99A8"]
+
+# Callback de aparición de entidad de jefe en pila ([Y+6] -> JSR ($0006,X))
+[[table]]
+kind = "indirect"
+site = "B6:C063"
+targets = ["B6:8D37", "B6:ACF3", "B6:AD02"]
+
+[[table]]
+kind = "indirect"
+site = "B6:C282"
+at = "B6:C244"
+count = 9
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B6:D026"
+at = "B6:B69F"
+count = 74
+size = 2
+stride = 4
+
+[[table]]
+kind = "indirect"
+site = "B6:D174"
+at = "B6:D177"
+count = 21
+size = 2
+
+# Estados secundarios de jefe en $52,X -> JMP ($0052,X)
+[[table]]
+kind = "indirect"
+site = "B6:D549"
+targets = ["B6:D9B0", "B6:D9DD", "B6:DA16", "B6:DA5F", "B6:DA93", "B6:E3EA", "B6:E46E", "B6:E80D"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E13A"
+at = "B6:E13D"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B6:E4AB"
+at = "B6:E4AE"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B6:E98B"
+at = "B6:E98E"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B6:F682"
+at = "B6:B6A1"
+count = 74
+size = 2
+stride = 4
+
+# Llamadas indirectas PHK ; PEA ; JML [$09F9] en el banco B6
+[[table]]
+kind = "indirect"
+site = "B6:8415"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:93D6"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:9F2F"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+# Retornos al bucle de despacho de entidades JML [$05A9] en el banco B6
+[[table]]
+kind = "indirect"
+site = "B6:8183"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:84B7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:8F34"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:9490"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:9A57"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:9C38"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A190"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A3DA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A3EA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A3F1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A438"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A492"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A517"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A569"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A5AD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A66C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A6F3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A6FA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A785"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A7C9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A7E5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A835"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:A88F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:D06B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:D076"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:D2F9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:DF9C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E195"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E1C4"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E1E5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E213"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E21A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E23B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E258"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E26E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E4C1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E501"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E539"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E55A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E69C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E7A2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E80A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E9B3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E9D0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E9DA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:E9E1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:EA72"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:EAB5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:EBAC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:F056"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:F68F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B6:F82A"
+targets = ["B3:8052", "B3:80D5"]
+
+# --- Banco B8 (control de Diddy y Dixie, cámaras y objetos) ---
+
+[[table]]
+kind = "indirect"
+site = "B8:808B"
+at = "B8:8004"
+count = 45
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:9399"
+targets = ["B3:98D7", "B3:992E", "B3:E1E2", "B3:E2F4", "B3:EF84", "B3:F069"]
+
+[[table]]
+kind = "indirect"
+site = "B8:941A"
+at = "B8:9462"
+count = 8
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:96B2"
+at = "B8:96B5"
+count = 128
+size = 2
+stride = 4
+
+[[table]]
+kind = "indirect"
+site = "B8:9F0F"
+at = "B8:9F12"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BAD3"
+at = "B8:BB3F"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BADA"
+at = "B8:BB8D"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BAE1"
+at = "B8:BBDB"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BAE8"
+at = "B8:BC29"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BAEF"
+at = "B8:BC77"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BAF6"
+at = "B8:BCC5"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BAFD"
+at = "B8:BD13"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB04"
+at = "B8:BD61"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB0B"
+at = "B8:BDAF"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB12"
+at = "B8:BDFD"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB19"
+at = "B8:BE4B"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB20"
+at = "B8:BE99"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB27"
+at = "B8:BEE7"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB2E"
+at = "B8:BF35"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB35"
+at = "B8:BF83"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:BB3C"
+at = "B8:BFD1"
+count = 39
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:CFEB"
+at = "B8:D059"
+count = 43
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:CFFD"
+at = "B8:D059"
+count = 43
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:D02A"
+at = "B8:D059"
+count = 43
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:D03C"
+at = "B8:D059"
+count = 43
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B8:DA8C"
+at = "B8:DB36"
+count = 17
+size = 2
+
+# Retornos al bucle de despacho de entidades JML [$05A9] en el banco B8
+[[table]]
+kind = "indirect"
+site = "B8:997B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B8:A324"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B8:A32A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "B8:B234"
+targets = ["B3:8052", "B3:80D5"]
+
+# --- Banco B9 (intérprete de scripts de animación en F9:0000) ---
+
+# Comandos personalizados <$8000 de scripts de animación en F9:0000 (PEA ; JMP ($0034))
+[[table]]
+kind = "indirect"
+site = "B9:D14C"
+call = true
+targets = [
+    "B9:D891", "B9:DA30", "B9:DAB7", "B9:DAE0", "B9:DB45", "B9:DB6C", "B9:DB9B", "B9:DBB0",
+    "B9:DBC5", "B9:DC17", "B9:DC7D", "B9:DCB5", "B9:DCCA", "B9:DCFE", "B9:DD3A", "B9:DD61",
+    "B9:DD9C", "B9:DDB7", "B9:DDE8", "B9:DEC1", "B9:DECC", "B9:E021", "B9:E06C", "B9:E0A8",
+    "B9:E101", "B9:E219", "B9:E23F", "B9:E252", "B9:E2B6", "B9:E30A", "B9:E385", "B9:E516",
+    "B9:E5AB", "B9:E5BF", "B9:E5F4", "B9:E601", "B9:E692", "B9:E698", "B9:E6C0", "B9:E6D2",
+    "B9:E6D8", "B9:E6E7", "B9:E6F4", "B9:E705", "B9:E7D9", "B9:E7DE", "B9:E80C", "B9:E816",
+    "B9:E87E", "B9:E887", "B9:E8E3", "B9:E8EC", "B9:E913", "B9:E972", "B9:E9CB", "B9:E9E1",
+    "B9:EA07", "B9:EA1A", "B9:EA9E", "B9:EAAF", "B9:EABE", "B9:EAD0", "B9:EAFC", "B9:EBA4",
+    "B9:EC4A", "B9:ECED", "B9:ED0A", "B9:ED20", "B9:EDEC", "B9:EE0B", "B9:EE2A", "B9:EF22",
+    "B9:F006", "B9:F042", "B9:F047", "B9:F04C", "B9:F060",
+]
+
+[[table]]
+kind = "indirect"
+site = "B9:D15D"
+at = "B9:D4C5"
+count = 21
+size = 2
+
+# Comandos personalizados >=$8000 de scripts de animación en F9:0000 (PEA ; JMP ($0034))
+[[table]]
+kind = "indirect"
+site = "B9:D186"
+call = true
+targets = [
+    "B9:D705", "B9:D853", "B9:D85D", "B9:D86B", "B9:D888", "B9:D88E", "B9:D891", "B9:D896",
+    "B9:D8AA", "B9:D8BC", "B9:D965", "B9:D9E6", "B9:D9ED", "B9:D9FD", "B9:D9FF", "B9:DA50",
+    "B9:DA5B", "B9:DA5C", "B9:DAA3", "B9:DAAF", "B9:DB11", "B9:DB19", "B9:DB64", "B9:DBC5",
+    "B9:DBC8", "B9:DBF4", "B9:DBF9", "B9:DC01", "B9:DC10", "B9:DC36", "B9:DC40", "B9:DC4A",
+    "B9:DC68", "B9:DC92", "B9:DC93", "B9:DC98", "B9:DCE2", "B9:DCE8", "B9:DCF0", "B9:DCF7",
+    "B9:DD1A", "B9:DD21", "B9:DD7C", "B9:DD8E", "B9:DDC9", "B9:DE17", "B9:DE43", "B9:DE7C",
+    "B9:DEAE", "B9:DEE7", "B9:DEEF", "B9:DF51", "B9:DFD3", "B9:DFE1", "B9:DFE5", "B9:E013",
+    "B9:E019", "B9:E07A", "B9:E0E0", "B9:E162", "B9:E198", "B9:E1CF", "B9:E1E2", "B9:E20F",
+    "B9:E221", "B9:E237", "B9:E2F5", "B9:E2FD", "B9:E331", "B9:E357", "B9:E35F", "B9:E511",
+    "B9:E51E", "B9:E535", "B9:E53E", "B9:E544", "B9:E594", "B9:E5C5", "B9:E5DF", "B9:E62E",
+    "B9:E634", "B9:E679", "B9:E686", "B9:E7E4", "B9:E7F2", "B9:E825", "B9:E8F1", "B9:E8F4",
+    "B9:E8FD", "B9:E96E", "B9:E978", "B9:E9D1", "B9:EA2F", "B9:EA32", "B9:EA38", "B9:EA3E",
+    "B9:EA4E", "B9:EB6C", "B9:ECF5", "B9:ED8D", "B9:ED95", "B9:EDCE", "B9:EDD4", "B9:EDDB",
+    "B9:EDF9", "B9:EDFF", "B9:EE18", "B9:EE1E", "B9:EE40", "B9:EE4B", "B9:EE5F", "B9:EE99",
+    "B9:EE9F", "B9:EEA7", "B9:EECB", "B9:EEDB", "B9:EEE2", "B9:EEE8", "B9:EEEB", "B9:EEF3",
+    "B9:EEF8", "B9:EF00", "B9:EF12", "B9:EF1A", "B9:EF25", "B9:EF2D", "B9:EF32", "B9:EF37",
+    "B9:EF3C", "B9:EF41", "B9:EF44", "B9:EF50", "B9:EF55", "B9:EF5A", "B9:EF77", "B9:EF7C",
+    "B9:EF81", "B9:EF86", "B9:EF8B", "B9:EF90", "B9:EF95", "B9:EF9A", "B9:EF9D", "B9:EFA2",
+    "B9:EFA7", "B9:EFAC", "B9:EFB1", "B9:EFB6", "B9:EFBB", "B9:EFC0", "B9:EFC5", "B9:EFCA",
+    "B9:EFCF", "B9:EFD4", "B9:EFD9", "B9:EFDE", "B9:EFE3", "B9:EFE8", "B9:EFED", "B9:EFF2",
+    "B9:EFF7", "B9:EFFC", "B9:F001", "B9:F010", "B9:F015", "B9:F01A", "B9:F01F", "B9:F024",
+    "B9:F029", "B9:F02E", "B9:F033", "B9:F038", "B9:F03D", "B9:F051", "B9:F056", "B9:F05B",
+    "B9:F065", "B9:F06A", "B9:F06F", "B9:F080",
+]
+
+[[table]]
+kind = "indirect"
+site = "B9:D1B2"
+targets = [
+    "B9:D12B", "B9:D4EF", "B9:D4FE", "B9:D521", "B9:D55A", "B9:D56E", "B9:D5A4", "B9:D5B1",
+    "B9:D5D3", "B9:E3D3", "B9:E40A", "B9:E551", "B9:E55D", "B9:E69E", "B9:E6AA", "B9:E794",
+    "B9:E958", "B9:EB2C", "B9:EB88", "B9:EB96", "B9:EB9D", "B9:EC23", "B9:EC67",
+]
+
+[[table]]
+kind = "indirect"
+site = "B9:D208"
+call = true
+targets = [
+    "B9:D5F3", "B9:D600", "B9:D618", "B9:D625", "B9:D62F", "B9:D658", "B9:D674", "B9:D67F",
+    "B9:D6A5", "B9:D6B0", "B9:D6D1", "B9:D6DF", "B9:D6F2", "B9:E5EE", "B9:E6B1", "B9:E6C6",
+    "B9:E6ED", "B9:E72F", "B9:E73B", "B9:E781", "B9:E902", "B9:E909", "B9:E9B0", "B9:E9BD",
+    "B9:E9EF", "B9:E9FA", "B9:EA29", "B9:EAEA", "B9:EB0F", "B9:EC30", "B9:ED6F",
+]
+
+[[table]]
+kind = "indirect"
+site = "B9:D231"
+call = true
+targets = ["B9:E019", "B9:E535", "B9:E53E", "B9:E575", "B9:E614", "B9:F00B"]
+
+[[table]]
+kind = "indirect"
+site = "B9:DFF1"
+at = "B9:DFF4"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B9:E089"
+at = "B9:E08C"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B9:E0B4"
+at = "B9:E0B7"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "B9:E10B"
+at = "B9:E10E"
+count = 6
+size = 2
+
+# --- Banco BA (pantallas secundarias, bonus y secuencias) ---
+
+[[table]]
+kind = "indirect"
+site = "BA:9003"
+at = "BA:9006"
+count = 8
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BA:97AB"
+at = "BA:97B5"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BA:9FA7"
+at = "BA:9FAA"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BA:B07B"
+at = "BA:B07E"
+count = 8
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BA:B31B"
+targets = ["BA:90D9", "BA:B1B9", "BA:B31E", "BA:B633", "BA:B6F6"]
+
+[[table]]
+kind = "indirect"
+site = "BA:B7B9"
+targets = ["BA:B8F9", "BA:B8FD"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C0EA"
+at = "BA:C0ED"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BA:C13B"
+at = "BA:C13E"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BA:C34D"
+at = "BA:C350"
+count = 3
+size = 2
+
+# Retornos al bucle de despacho de entidades JML [$05A9] en el banco BA
+[[table]]
+kind = "indirect"
+site = "BA:9271"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:97F0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:9877"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:9881"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:98C1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:98DD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:99A6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:9A9B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:9B0B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:9C0B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:9C61"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:A21F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:B129"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:B138"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:B18A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:B1B6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C0DF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C0F7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C110"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C130"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C1B1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C1BF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C253"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C343"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C367"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C383"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BA:C397"
+targets = ["B3:8052", "B3:80D5"]
+
+# --- Banco BB (descompresor LZ/RNC, carga y bucle de niveles) ---
+
+[[table]]
+kind = "indirect"
+site = "BB:8498"
+at = "BB:849B"
+count = 15
+size = 2
+
+# Descompresor LZ/RNC en BB:8D91: despachos PEI ($4E)/RTS y PEI ($4A)/RTS hacia BB:8001..807C
+[[table]]
+kind = "indirect"
+site = "BB:8E0F"
+targets = [
+    "BB:8001", "BB:8005", "BB:8009", "BB:800D", "BB:8011", "BB:8015", "BB:8019", "BB:801D",
+    "BB:8021", "BB:8025", "BB:8029", "BB:802D", "BB:8031", "BB:8035", "BB:8039", "BB:803D",
+]
+
+[[table]]
+kind = "indirect"
+site = "BB:8E1C"
+targets = [
+    "BB:8040", "BB:8044", "BB:8048", "BB:804C", "BB:8050", "BB:8054", "BB:8058", "BB:805C",
+    "BB:8060", "BB:8064", "BB:8068", "BB:806C", "BB:8070", "BB:8074", "BB:8078", "BB:807C",
+]
+
+[[table]]
+kind = "indirect"
+site = "BB:8E29"
+targets = [
+    "BB:8040", "BB:8044", "BB:8048", "BB:804C", "BB:8050", "BB:8054", "BB:8058", "BB:805C",
+    "BB:8060", "BB:8064", "BB:8068", "BB:806C", "BB:8070", "BB:8074", "BB:8078", "BB:807C",
+]
+
+[[table]]
+kind = "indirect"
+site = "BB:92AC"
+at = "BB:9592"
+count = 21
+size = 2
+
+# Plantillas de nivel de 21 bytes en FD:479E (+8 -> BB:92CC y +10 -> BB:9316; 52 plantillas)
+[[table]]
+kind = "indirect"
+site = "BB:92CC"
+at = "FD:47A6"
+count = 52
+size = 2
+stride = 21
+
+[[table]]
+kind = "indirect"
+site = "BB:9316"
+at = "FD:47A8"
+count = 52
+size = 2
+stride = 21
+
+[[table]]
+kind = "indirect"
+site = "BB:935D"
+at = "BB:95BC"
+count = 27
+size = 2
+
+# Callbacks de nivel en $DD y $DF invocados por JSR ($0026,X)
+[[table]]
+kind = "indirect"
+site = "BB:94A0"
+targets = ["BB:98E2", "BB:98E8", "BB:99A5", "BB:99AB", "BB:99ED", "BB:99F3"]
+
+[[table]]
+kind = "indirect"
+site = "BB:B186"
+at = "BB:B265"
+count = 9
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:B65E"
+at = "BB:B9AC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:B665"
+at = "BB:BA0C"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:B684"
+at = "BB:B9AC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:B6F4"
+at = "BB:BA0C"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BB72"
+at = "BB:B9CC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BB84"
+at = "BB:B9CC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BBA7"
+at = "BB:B9CC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BBDD"
+at = "BB:B9CC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BC26"
+at = "BB:B9EC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BC6F"
+at = "BB:B9EC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BCE6"
+at = "BB:B9CC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BD13"
+at = "BB:B9EC"
+count = 16
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BE4F"
+at = "BB:BE92"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:BF1F"
+at = "BB:BF22"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BB:C18A"
+at = "BB:C1A9"
+count = 88
+size = 2
+stride = 4
+
+# Retornos al bucle de despacho de entidades JML [$05A9] en el banco BB
+[[table]]
+kind = "indirect"
+site = "BB:BC8A"
+targets = ["B3:8052", "B3:80D5"]
+
+# --- Banco BE (entidades adicionales, efectos y proyectiles) ---
+
+[[table]]
+kind = "indirect"
+site = "BE:B803"
+at = "BE:B806"
+count = 18
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:BEED"
+at = "BE:BF23"
+count = 32
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:CBBF"
+at = "BE:CBC2"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:CCFA"
+at = "BE:CCFD"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:CFA4"
+at = "BE:CFA7"
+count = 4
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:D02F"
+at = "BE:D032"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:D0FA"
+at = "BE:D0FD"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:D1E7"
+at = "BE:D1EA"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:D34E"
+at = "BE:D351"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:E301"
+at = "BE:E304"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:E495"
+at = "BE:E498"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:E49F"
+at = "BE:E4A2"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:E4B9"
+at = "BE:E4BC"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:E6F2"
+at = "BE:E6F5"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:E8CE"
+at = "BE:E8D1"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:E8D6"
+at = "BE:E8D9"
+count = 10
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:E9A9"
+at = "BE:E9AC"
+count = 5
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:EC92"
+at = "BE:EC95"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:EF8D"
+at = "BE:EF90"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:EFAA"
+at = "BE:EF90"
+count = 7
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F04B"
+at = "BE:F051"
+count = 43
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F0F4"
+at = "BE:F0FD"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F14B"
+at = "BE:F154"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F1A2"
+at = "BE:F1AE"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F1D6"
+at = "BE:F1DC"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F2E9"
+at = "BE:F2EC"
+count = 6
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F3C4"
+at = "BE:F3C7"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F3E7"
+at = "BE:F3EA"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F537"
+at = "BE:F53A"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F568"
+at = "BE:F56B"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F663"
+at = "BE:F66F"
+count = 2
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F809"
+at = "BE:F80F"
+count = 3
+size = 2
+
+[[table]]
+kind = "indirect"
+site = "BE:F8F6"
+at = "BE:F907"
+count = 2
+size = 2
+
+# Llamadas indirectas PHK ; PEA ; JML [$09F9] en el banco BE
+[[table]]
+kind = "indirect"
+site = "BE:BE76"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BE9A"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CD6E"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:D818"
+call = true
+targets = ["BC:FCA5", "BC:FCB5"]
+
+# Retornos al bucle de despacho de entidades JML [$05A9] en el banco BE
+[[table]]
+kind = "indirect"
+site = "BE:B84D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:B8EC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:B945"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:B94A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:B981"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:B98F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:B9E1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:B9F2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BA29"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BA39"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BA4D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BA54"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BA7A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BA96"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BAB6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BB1C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BB27"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BB5E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BBC7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BC04"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BC24"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BC2E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BC97"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:BCAF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CBB2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CCC1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CCC8"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CCD3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CCDA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CE04"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CE6F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CE7B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CEE2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CF91"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CFCA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CFDF"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:CFFA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:D0F6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:D3C8"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:D636"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:D791"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:D7A2"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:D7C1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E093"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E0C7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E0DA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E102"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E11A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E139"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E164"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E1A3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E203"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E22E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E24B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E2EE"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E325"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E356"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E36D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E370"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E373"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E384"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E399"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E3AA"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E3C7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E3E5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E4B5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E4F1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E501"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E526"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E54A"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E559"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E58E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E59E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E5B5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E711"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E732"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E746"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E767"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E79D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E7A0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E917"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E954"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E96D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E98D"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E9A5"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E9D9"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:E9EC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EA00"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EA33"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EA63"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EA7C"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EAA7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EABC"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EB19"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EB85"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EBA1"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EBC0"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EBE4"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EC02"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EC2B"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:ECC7"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:ECD3"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:ED37"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:ED57"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EE88"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EEFD"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EF7E"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EFB4"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:EFD6"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:F00F"
+targets = ["B3:8052", "B3:80D5"]
+
+[[table]]
+kind = "indirect"
+site = "BE:F036"
+targets = ["B3:8052", "B3:80D5"]
